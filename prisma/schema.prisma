@@ -8,30 +8,51 @@ datasource db {
 }
 
 model Product {
-  id                 String   @id @default(cuid())
+  id                 String         @id @default(cuid())
   /// Slug livre em minúsculas (ex.: "shopee", "mercadolivre"); lojas novas são aceitas.
   store              String
   /// ID do item na loja (itemId). Sem ele, o bot usa o próprio affiliateLink.
   externalId         String
   title              String
   image              String
-  price              Decimal  @db.Decimal(10, 2)
+  price              Decimal        @db.Decimal(10, 2)
   /// Preço "de", opcional. O site só exibe, nunca calcula.
-  originalPrice      Decimal? @db.Decimal(10, 2)
+  originalPrice      Decimal?       @db.Decimal(10, 2)
   /// Já calculado pelo bot (0-100).
   discountPercentage Int
   rating             Float?
   affiliateLink      String
-  featured           Boolean  @default(false)
+  featured           Boolean        @default(false)
   /// Categoria livre em minúsculas (ex.: "cozinha", "beleza"), enviada pelo bot.
   category           String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  /// Histórico de preços: mantidos pelos triggers do Neon
+  /// (docs/SQL-price_history_triggers.sql do bot), nunca pelo bot nem pelo site.
+  /// null = ainda sem histórico.
+  lowestPrice        Decimal?       @map("lowest_price") @db.Decimal(10, 2)
+  lowestPriceAt      DateTime?      @map("lowest_price_at")
+  highestPrice       Decimal?       @map("highest_price") @db.Decimal(10, 2)
+  priceHistory       PriceHistory[]
 
   @@unique([store, externalId])
   @@index([updatedAt])
   @@index([discountPercentage])
   @@index([category])
+}
+
+/// Um ponto por mudança de preço de uma oferta (gravado pelo trigger do Neon).
+/// Append-only: o id é gerado pelo banco.
+model PriceHistory {
+  id         BigInt   @id @default(autoincrement())
+  offerId    String   @map("offer_id")
+  price      Decimal  @db.Decimal(10, 2)
+  recordedAt DateTime @default(now()) @map("recorded_at")
+  offer      Product  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  /// Série de uma oferta em ordem cronológica (o Postgres lê o índice nos dois sentidos).
+  @@index([offerId, recordedAt(sort: Desc)])
+  @@map("price_history")
 }
 
 model Coupon {
@@ -48,4 +69,16 @@ model Coupon {
   @@unique([store, code])
   @@index([expiresAt])
   @@index([updatedAt])
+}
+
+/// Termos de busca do bot (o bot só lê os ativos; o site não usa).
+/// categoria: texto livre em minúsculas (casa, cozinha, banheiro, beleza...),
+/// gravado em Product.category.
+model palavras_chave {
+  id        String   @id @default(uuid())
+  termo     String   @unique
+  ativo     Boolean  @default(true)
+  categoria String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
