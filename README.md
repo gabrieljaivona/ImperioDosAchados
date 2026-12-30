@@ -21,6 +21,7 @@ Copie `.env.example` para `.env.local` (dev) ou configure no painel da Hostinger
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, robots, Open Graph) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel (só carrega após aceite de cookies) |
 | `NEXT_PUBLIC_VIP_GROUP_URL` | Link do grupo VIP |
+| `NEXT_PUBLIC_IMPERIOHUB_CLICK_URL` | Telemetria anônima de cliques do ImperioHub Admin (vazia = desativada) |
 
 > As variáveis `NEXT_PUBLIC_*` são embutidas **no build**. Defina-as antes de rodar `npm run build`; alterá-las depois exige novo build.
 

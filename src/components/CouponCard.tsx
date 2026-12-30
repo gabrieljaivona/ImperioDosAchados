@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { trackHubClick } from "@/lib/imperiohub-telemetry";
 import { trackCouponClick } from "@/lib/meta-pixel";
 import { getStoreConfig } from "@/lib/stores";
 import type { Coupon } from "@/types";
@@ -21,6 +22,15 @@ export function CouponCard({ coupon }: { coupon: Coupon }) {
     return () => clearTimeout(timer);
   }, [copied]);
 
+  function trackHubCoupon() {
+    trackHubClick({
+      eventType: "coupon",
+      store: coupon.store,
+      itemId: coupon.id,
+      itemTitle: coupon.title,
+    });
+  }
+
   async function handleCopy() {
     trackCouponClick({
       store: coupon.store,
@@ -28,6 +38,7 @@ export function CouponCard({ coupon }: { coupon: Coupon }) {
       code: coupon.code,
       action: "copy",
     });
+    trackHubCoupon();
     try {
       await navigator.clipboard.writeText(coupon.code);
       setCopied(true);
@@ -43,6 +54,7 @@ export function CouponCard({ coupon }: { coupon: Coupon }) {
       code: coupon.code,
       action: "go_to_store",
     });
+    trackHubCoupon();
   }
 
   return (
