@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ExternalLink, Tag } from "lucide-react";
+import { trackHubClick } from "@/lib/imperiohub-telemetry";
 import { trackOfferClick } from "@/lib/meta-pixel";
 import { getStoreConfig, type Store } from "@/lib/stores";
 
@@ -44,6 +45,13 @@ export function CompactProductCard({
       title,
       discount: discountPercentage,
       id,
+    });
+    trackHubClick({
+      eventType: "offer",
+      store,
+      itemId: id,
+      itemTitle: title,
+      price: discountPrice,
     });
   }
 
